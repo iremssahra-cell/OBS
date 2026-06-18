@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ders Yönetimi - OBS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --sidebar-bg: #ffffff;
+            --pastel-purple: #f3e8ff;
+            --pastel-purple-dark: #6b21a8;
+            --border-color: #dee2e6;
+        }
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .sidebar {
+            position: fixed;
+            top: 0; bottom: 0; left: 0; z-index: 100;
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            padding-top: 20px;
+        }
+        .sidebar .brand-title {
+            font-size: 20px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 30px;
+            color: #212529;
+            letter-spacing: 0.5px;
+            padding: 0 10px;
+        }
+        .sidebar .nav-link {
+            font-weight: 500;
+            color: #495057;
+            padding: 12px 20px;
+            margin: 4px 15px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            width: 85%;
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+        .sidebar .nav-link.active, .sidebar .nav-link:hover {
+            background-color: var(--pastel-purple);
+            color: var(--pastel-purple-dark);
+        }
+        .main-content {
+            margin-left: 260px;
+            padding: 30px;
+        }
+        .card-custom {
+            background: #ffffff;
+            border: none;
+            border-radius: 14px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.02);
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        .yoklama-box {
+            background: #fdfbfe;
+            border: 2px dashed #bfa3f1;
+            padding: 25px;
+            border-radius: 14px;
+        }
+        .input-box {
+            width: 80px;
+            padding: 8px;
+            border: 2px solid #edf2f7;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .btn-save {
+            background-color: #68d391;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-save:hover {
+            background-color: #48bb78;
+        }
+        .btn-yoklama {
+            background-color: #9f7aea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        .btn-yoklama:hover {
+            background-color: #805ad5;
+        }
+        .yoklama-item {
+            display: inline-block;
+            margin-right: 20px;
+            margin-top: 10px;
+            font-size: 15px;
+            font-weight: 500;
+        }
+        /* Sekme Gizleme Sınıfları */
+        .tab-section {
+            display: none;
+        }
+        .tab-section.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="brand-title text-truncate">
+            <i class="fa-solid fa-book-open text-purple"></i> {{ ders_kodu }} Paneli
+        </div>
+        <div class="nav flex-column">
+            <button class="nav-link active" onclick="switchHocaTab('yoklama-sekmesi')">
+                <i class="fa-solid fa-calendar-check"></i> Yoklama İşlemleri
+            </button>
+            <button class="nav-link" onclick="switchHocaTab('notlar-sekmesi')">
+                <i class="fa-solid fa-marker"></i> Öğrenci Listesi & Notlar
+            </button>
+            <a class="nav-link text-primary mt-5" href="{{ url_for('dashboard') }}">
+                <i class="fa-solid fa-arrow-left"></i> Ders Listesine Dön
+            </a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4" role="alert">
+                <i class="fa-solid fa-circle-check me-2"></i> {{ messages[0] }}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="fw-bold text-secondary">{{ ders['ders_adi'] }}</h4>
+            <div class="fw-semibold text-muted">Dönemlik Toplam: {{ ogrenciler[0]['haftalik_saat'] * 14 if ogrenciler else 0 }} Saat</div>
+        </div>
+
+        <div id="yoklama-sekmesi" class="tab-section active">
+            <div class="card-custom">
+                <div class="yoklama-box">
+                    <h5 class="fw-bold mb-2 text-dark">
+                        <i class="fa-solid fa-user-check text-purple"></i> Bugünkü Yoklamayı İşle
+                    </h5>
+                    <p class="text-muted small mb-4">Aşağıdan işlenen ders saatini seçip derse <strong>GELEN</strong> öğrencileri işaretleyerek yoklamayı kaydedebilirsiniz.</p>
+                    
+                    {% if ogrenciler %}
+                    <form action="{{ url_for('yoklama_al', ders_kodu=ders_kodu) }}" method="POST">
+                        <div class="mb-4">
+                            <label class="fw-semibold me-2">Bugünkü Ders Saati: </label>
+                            <select name="ders_saati" class="form-select d-inline-block" style="width: 120px; border-radius: 8px;">
+                                <option value="1">1 Saat</option>
+                                <option value="2" selected>2 Saat</option>
+                                <option value="3">3 Saat</option>
+                                <option value="4">4 Saat</option>
+                            </select>
+                        </div>
+                        
+                        <div class="bg-white p-3 border rounded-3" style="border-color: #e9d8fd !important;">
+                            <span class="fw-bold small text-muted d-block mb-2">Derse Gelen Öğrenciler:</span>
+                            {% for ogrenci in ogrenciler %}
+                            <div class="yoklama-item">
+                                <label class="form-check-label bg-light px-3 py-2 rounded-2 border d-flex align-items-center gap-2" style="cursor:pointer;">
+                                    <input type="checkbox" name="gelenler" class="form-check-input" value="{{ ogrenci['ogrenci_id'] }}"> 
+                                    {{ ogrenci['ad_soyad'] }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <button type="submit" class="btn-yoklama"><i class="fa-solid fa-floppy-disk"></i> Yoklamayı Tamamla ve Kaydet</button>
+                    </form>
+                    {% else %}
+                    <p class="text-muted text-center my-4">Bu derse kayıtlı öğrenci bulunamadığı için yoklama başlatılamaz.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div id="notlar-sekmesi" class="tab-section">
+            <div class="card-custom">
+                <h5 class="fw-bold mb-4 text-dark"><i class="fa-solid fa-users text-success"></i> Sınıf Listesi ve Dönem Notları</h5>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Öğrenci Adı Soyadı</th>
+                                <th>Vize (%40)</th>
+                                <th>Final (%60)</th>
+                                <th>Katıldığı Saat</th>
+                                <th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ogrenci in ogrenciler %}
+                            <tr>
+                                <td><strong class="text-dark">{{ ogrenci['ad_soyad'] }}</strong></td>
+                                <form action="{{ url_for('not_guncelle', kayit_id=ogrenci['id']) }}" method="POST">
+                                    <input type="hidden" name="ders_kodu" value="{{ ders_kodu }}">
+                                    <td>
+                                        <input type="number" name="vize" class="input-box form-control d-inline" min="0" max="100" value="{{ ogrenci['vize'] if ogrenci['vize'] != -1 else '' }}" placeholder="-">
+                                    </td>
+                                    <td>
+                                        <input type="number" name="final" class="input-box form-control d-inline" min="0" max="100" value="{{ ogrenci['final'] if ogrenci['final'] != -1 else '' }}" placeholder="-">
+                                    </td>
+                                    <td>
+                                        <input type="number" name="katilinan_saat" class="input-box form-control d-inline" min="0" max="{{ ogrenci['haftalik_saat'] * 14 }}" value="{{ ogrenci['katilinan_saat'] }}" required>
+                                    </td>
+                                    <td>
+                                        <button type="submit" class="btn-save"><i class="fa-solid fa-check"></i> Kaydet</button>
+                                    </td>
+                                </form>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">Bu derse kayıtlı öğrenci bulunamadı.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function switchHocaTab(tabId) {
+            // Tüm bölümleri gizle
+            document.querySelectorAll('.tab-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            // Tüm butonların aktifliğini temizle
+            document.querySelectorAll('.sidebar .nav-link').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Seçilen sekmeyi aç ve butonunu renklendir
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akademisyen Paneli</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f4f6ff; margin: 0; padding: 40px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .welcome-box { background-color: #bfa3f1; padding: 25px; border-radius: 20px; color: #2d3748; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+        .welcome-box h1 { margin: 0; font-size: 24px; }
+        .logout-btn { background-color: #fff; color: #e53e3e; padding: 10px 20px; border-radius: 12px; text-decoration: none; font-weight: bold; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .course-item { background: #fff; padding: 25px; border-radius: 18px; box-shadow: 0 4px 15px rgba(163, 191, 250, 0.2); border-left: 6px solid #a3bffa; transition: transform 0.2s; }
+        .course-item:hover { transform: translateY(-3px); }
+        .course-item h3 { margin: 0 0 10px 0; color: #2d3748; }
+        .course-item p { color: #718096; font-size: 14px; margin: 4px 0; }
+        .manage-link { display: inline-block; margin-top: 15px; color: #5a67d8; text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="welcome-box">
+            <div>
+                <h1>Hoş geldiniz, {{ session['ad_soyad'] }}</h1>
+                <p>İşlem yapmak istediğiniz dersi seçiniz.</p>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-btn">Çıkış Yap</a>
+        </div>
+
+        <h2>Sorumlu Olduğunuz Dersler</h2>
+        <div class="grid">
+            {% for ders in dersler %}
+            <div class="course-item">
+                <h3>{{ ders['ders_adi'] }}</h3>
+                <p><strong>Kod:</strong> {{ ders['ders_kodu'] }}</p>
+                <p><strong>AKTS:</strong> {{ ders['akts'] }} | <strong>Haftalık Saat:</strong> {{ ders['haftalik_saat'] }} Saat</p>
+                <a href="{{ url_for('hoca_ders_detay', ders_kodu=ders['ders_kodu']) }}" class="manage-link">Öğrencileri Yönet →</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>
